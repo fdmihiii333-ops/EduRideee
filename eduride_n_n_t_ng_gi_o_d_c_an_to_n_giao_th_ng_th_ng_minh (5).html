@@ -1,0 +1,1939 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduRide - Học đường, Học từ đường | Sáng kiến ATGT Việt Nam 2026</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0fdf4;
+            color: #064e3b;
+        }
+        /* Hiệu ứng tia laser quét AI */
+        @keyframes scanLaser {
+            0% { top: 0%; opacity: 0.9; }
+            50% { top: 96%; opacity: 1; }
+            100% { top: 0%; opacity: 0.9; }
+        }
+        .ai-laser {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, #10b981, #34d399, #10b981, transparent);
+            box-shadow: 0 0 18px 4px rgba(16, 185, 129, 0.8);
+            animation: scanLaser 2.2s ease-in-out infinite;
+            z-index: 20;
+        }
+        /* Hiệu ứng điểm đen nhấp nháy trên bản đồ */
+        @keyframes pulseRing {
+            0% { transform: scale(0.8); opacity: 0.9; }
+            70% { transform: scale(2.2); opacity: 0; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+        .pulse-dot::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 9999px;
+            background-color: inherit;
+            animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+            z-index: -1;
+        }
+        /* Hiệu ứng thẻ Safe-Pass ánh kim xanh lá */
+        .safepass-card {
+            background: linear-gradient(135deg, #065f46 0%, #059669 48%, #022c22 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .safepass-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.16) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #dcfce7; }
+        ::-webkit-scrollbar-thumb { background: #34d399; border-radius: 9999px; }
+        /* Tối ưu cảm ứng & khoảng cách cho điện thoại */
+        @media (max-width: 768px) {
+            body { padding-bottom: 74px; }
+        }
+        .safe-area-pb { padding-bottom: env(safe-area-inset-bottom, 8px); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ========================================================= -->
+    <!-- CỔNG ĐĂNG NHẬP (LOGIN GATEWAY: SĐT + OTP HOẶC GOOGLE)     -->
+    <!-- ========================================================= -->
+    <div id="auth-gateway" class="fixed inset-0 z-[100] bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-950 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="max-w-md w-full bg-white rounded-3xl shadow-2xl border border-emerald-400/40 overflow-hidden my-auto">
+            <!-- Top Auth Banner -->
+            <div class="bg-gradient-to-r from-emerald-800 to-teal-800 p-6 text-white text-center relative overflow-hidden">
+                <div class="w-28 h-24 mx-auto mb-2 flex items-center justify-center">
+                    <img id="custom-auth-logo-img" class="hidden w-full h-full object-contain drop-shadow-lg" alt="EduRide SAFE Scooter Logo">
+                    <!-- Crisp SVG Recreation of the Standalone SAFE Scooter Logo (Transparent Background) -->
+                    <svg id="default-auth-scooter-svg" viewBox="25 70 250 215" class="w-full h-full drop-shadow-lg">
+                        <defs>
+                            <linearGradient id="authSafeBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="48%" stop-color="#bae6fd"/>
+                                <stop offset="100%" stop-color="#38bdf8"/>
+                            </linearGradient>
+                            <linearGradient id="authSeatGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" stop-color="#fef3c7"/>
+                                <stop offset="100%" stop-color="#d6c096"/>
+                            </linearGradient>
+                        </defs>
+                        <!-- Rear Wheel -->
+                        <circle cx="204" cy="240" r="34" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+                        <circle cx="204" cy="240" r="19" fill="#f1f5f9" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="204" cy="240" r="9" fill="#475569"/>
+                        <!-- Front Wheel -->
+                        <circle cx="88" cy="240" r="34" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+                        <circle cx="88" cy="240" r="19" fill="#f1f5f9" stroke="#0f172a" stroke-width="3"/>
+                        <circle cx="88" cy="240" r="9" fill="#475569"/>
+                        <!-- Front Fork & Fender -->
+                        <path d="M 88 240 L 104 185" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+                        <path d="M 48 228 Q 76 196 116 218 Q 92 224 48 228 Z" fill="url(#authSafeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                        <!-- Rear Tail Light -->
+                        <rect x="234" y="168" width="16" height="24" rx="7" fill="#ef4444" stroke="#0f172a" stroke-width="4"/>
+                        <rect x="238" y="172" width="5" height="10" rx="2" fill="#fca5a5"/>
+                        <!-- Cream Seat -->
+                        <path d="M 150 132 C 175 120 225 122 235 138 C 240 148 225 156 195 156 L 152 154 C 144 152 142 138 150 132 Z" fill="url(#authSeatGrad)" stroke="#0f172a" stroke-width="4.5"/>
+                        <path d="M 154 143 Q 192 145 230 141" fill="none" stroke="#92400e" stroke-width="2" stroke-dasharray="4 3"/>
+                        <!-- Scooter Body Spelling "SAFE" -->
+                        <path d="M 122 126 C 102 118 74 128 74 152 C 74 176 112 176 112 194 C 112 206 86 208 66 200 C 56 196 52 214 66 222 C 92 234 136 226 136 192 C 136 164 98 164 98 148 C 98 138 114 138 124 142 C 134 146 134 130 122 126 Z" fill="url(#authSafeBodyGrad)" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
+                        <path d="M 136 222 L 152 168 C 156 156 172 156 176 168 L 190 222 L 172 222 L 169 210 L 157 210 L 154 222 Z M 160 196 L 166 196 L 163 182 Z" fill="url(#authSafeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                        <path d="M 186 156 L 218 156 L 218 171 L 202 171 L 202 182 L 215 182 L 215 196 L 202 196 L 202 222 L 186 222 Z" fill="url(#authSafeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                        <path d="M 212 156 L 242 156 L 242 170 L 226 170 L 226 181 L 240 181 L 240 195 L 226 195 L 226 207 L 242 207 L 242 222 L 212 222 Z" fill="url(#authSafeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                        <!-- Handlebar & Headlight Assembly -->
+                        <rect x="60" y="92" width="32" height="14" rx="7" fill="#64748b" stroke="#0f172a" stroke-width="4"/>
+                        <rect x="150" y="92" width="34" height="14" rx="7" fill="#64748b" stroke="#0f172a" stroke-width="4"/>
+                        <path d="M 88 90 L 152 88 L 152 110 L 88 112 Z" fill="url(#authSafeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                        <circle cx="102" cy="100" r="22" fill="#facc15" stroke="#0f172a" stroke-width="4.5"/>
+                        <ellipse cx="96" cy="93" rx="6" ry="9" transform="rotate(-25 96 93)" fill="#fef9c3"/>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight">Edu<span class="text-lime-300">Ride</span></h1>
+                <p class="text-xs text-emerald-100 mt-1">Học đường – Học từ đường • Sáng kiến ATGT 2026</p>
+            </div>
+
+            <!-- Auth Form Body -->
+            <div class="p-6 sm:p-7 space-y-5">
+                <div class="text-center">
+                    <h2 class="text-lg font-extrabold text-emerald-950">Đăng nhập định danh Học sinh</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Đồng bộ tiến độ luyện tập & Hộ chiếu số Safe-Pass trên mọi thiết bị</p>
+                </div>
+
+                <!-- Step 1: Phone Input -->
+                <div id="auth-phone-step" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Họ tên học sinh (Hiển thị trên thẻ Safe-Pass)</label>
+                        <input type="text" id="login-fullname" value="Phan Thị Mỹ Hiệp" placeholder="Nhập họ và tên của bạn..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500 text-sm text-slate-900">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Số điện thoại di động</label>
+                        <div class="flex rounded-xl border border-slate-300 overflow-hidden focus-within:border-emerald-500">
+                            <span class="px-3 py-2.5 bg-slate-100 text-slate-700 font-bold text-sm border-r border-slate-300 select-none">🇻🇳 +84</span>
+                            <input type="tel" id="login-phone" placeholder="0912 345 678" maxlength="11"
+                                class="flex-1 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none">
+                        </div>
+                    </div>
+                    <button onclick="sendPhoneOTP()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 transition">
+                        📱 Nhận mã xác thực OTP
+                    </button>
+                </div>
+
+                <!-- Step 2: OTP Verification (Hidden initially) -->
+                <div id="auth-otp-step" class="hidden space-y-3 bg-emerald-50/80 p-4 rounded-2xl border border-emerald-200">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-bold text-emerald-900">Đã gửi mã OTP tới <span id="display-phone-num" class="underline"></span></span>
+                        <button onclick="resetPhoneAuth()" class="text-emerald-700 font-semibold hover:underline">Đổi SĐT</button>
+                    </div>
+                    <p class="text-[11px] text-emerald-700">Mã OTP trải nghiệm nhanh của bạn là: <strong class="font-mono text-sm bg-white px-2 py-0.5 rounded border border-emerald-300">2026</strong></p>
+                    <input type="text" id="login-otp-input" maxlength="4" placeholder="Nhập 4 số OTP (VD: 2026)"
+                        class="w-full text-center tracking-[0.5em] font-extrabold text-lg px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white focus:outline-none focus:border-emerald-600 text-emerald-950">
+                    <button onclick="verifyPhoneOTP()" class="w-full py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-extrabold text-sm shadow transition">
+                        ✓ Xác nhận & Vào ứng dụng
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div class="relative flex items-center py-1">
+                    <div class="flex-grow border-t border-slate-200"></div>
+                    <span class="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Hoặc tiếp tục với</span>
+                    <div class="flex-grow border-t border-slate-200"></div>
+                </div>
+
+                <!-- Google Sign-In Button -->
+                <button onclick="openGoogleAccountPicker()" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-slate-50 active:scale-[0.99] border border-slate-300 text-slate-800 font-bold text-sm shadow-xs transition flex items-center justify-center gap-3">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+                        <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+                        <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+                        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+                    </svg>
+                    <span>Đăng nhập bằng tài khoản Google</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GOOGLE ACCOUNT PICKER MODAL -->
+    <div id="google-picker-modal" class="hidden fixed inset-0 z-[110] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="font-extrabold text-sm text-slate-800">Chọn tài khoản Google</span>
+                </div>
+                <button onclick="closeGoogleAccountPicker()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+            </div>
+            <div class="space-y-2">
+                <button onclick="loginWithGoogle('Phan Thị Mỹ Hiệp', 'ptmhiep2504@gmail.com')" class="w-full p-3 rounded-xl hover:bg-emerald-50 border border-slate-200 flex items-center gap-3 text-left transition">
+                    <div class="w-9 h-9 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shrink-0">MH</div>
+                    <div class="overflow-hidden">
+                        <div class="text-sm font-bold text-slate-900 truncate">Phan Thị Mỹ Hiệp</div>
+                        <div class="text-xs text-slate-500 truncate">ptmhiep2504@gmail.com</div>
+                    </div>
+                </button>
+                <button onclick="loginWithGoogle('Trần Hoàng Nam', 'hoangnam.hs@gmail.com')" class="w-full p-3 rounded-xl hover:bg-emerald-50 border border-slate-200 flex items-center gap-3 text-left transition">
+                    <div class="w-9 h-9 rounded-full bg-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0">HN</div>
+                    <div class="overflow-hidden">
+                        <div class="text-sm font-bold text-slate-900 truncate">Trần Hoàng Nam</div>
+                        <div class="text-xs text-slate-500 truncate">hoangnam.hs@gmail.com</div>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER / NAVIGATION BAR (Desktop & Top Mobile Bar) -->
+    <header class="bg-gradient-to-r from-emerald-950 via-emerald-900 to-teal-900 text-white sticky top-0 z-50 shadow-lg border-b border-emerald-700/60">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between py-2.5 sm:py-3 gap-2">
+                <!-- Brand Logo -->
+                <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('dashboard')">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-green-600 flex items-center justify-center shadow-md shadow-emerald-500/30 border border-emerald-300/40 shrink-0">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-extrabold text-lg sm:text-xl tracking-tight text-white">Edu<span class="text-emerald-300">Ride</span></span>
+                            <span class="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-400/40">ATGT 2026</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-emerald-200/80">Học đường – Học từ đường</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Tabs (Hidden on small mobile screens, replaced by bottom bar) -->
+                <nav class="hidden md:flex items-center gap-2 bg-emerald-950/80 p-1 rounded-xl border border-emerald-700/60">
+                    <button onclick="switchTab('dashboard')" id="tab-dashboard" class="nav-btn active flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-500 text-emerald-950 shadow">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                        <span>Tổng quan</span>
+                    </button>
+                    <button onclick="switchTab('simulator')" id="tab-simulator" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all text-emerald-100 hover:text-white hover:bg-emerald-800/70">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        <span>Phòng tập lái 360°</span>
+                    </button>
+                    <button onclick="switchTab('scanner')" id="tab-scanner" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all text-emerald-100 hover:text-white hover:bg-emerald-800/70">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                        <span>Mắt thần AI</span>
+                    </button>
+                    <button onclick="switchTab('map')" id="tab-map" class="nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all text-emerald-100 hover:text-white hover:bg-emerald-800/70">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+                        <span>Bản đồ & Safe-Pass</span>
+                    </button>
+                </nav>
+
+                <!-- Student Profile, XP Badge & Logout -->
+                <div class="flex items-center gap-2">
+                    <div class="bg-lime-400/15 border border-lime-400/35 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl flex items-center gap-1.5">
+                        <span class="text-lime-300 text-xs sm:text-sm">⚡</span>
+                        <div>
+                            <div class="hidden sm:block text-[10px] text-lime-200 uppercase font-bold leading-none">Điểm ATGT</div>
+                            <div class="text-xs sm:text-sm font-extrabold text-lime-300 leading-tight"><span id="header-xp">850</span> XP</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 bg-emerald-900/90 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-xl border border-emerald-700/80">
+                        <div id="header-avatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-500 flex items-center justify-center font-extrabold text-xs text-emerald-950 shrink-0">
+                            MH
+                        </div>
+                        <div class="hidden sm:block text-left">
+                            <div id="header-user-name" class="text-xs font-bold text-white leading-tight">Phan Thị Mỹ Hiệp</div>
+                            <div id="header-user-sub" class="text-[11px] text-emerald-200/80 leading-tight">Đã xác thực SĐT</div>
+                        </div>
+                        <button onclick="logoutUser()" title="Đăng xuất" class="ml-1 p-1.5 rounded-lg hover:bg-rose-500/20 text-emerald-200 hover:text-rose-300 transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR (Responsive App Experience for Smartphones) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-50 bg-emerald-950/95 backdrop-blur-md border-t border-emerald-700/70 safe-area-pb">
+        <div class="grid grid-cols-4 gap-1 px-2 py-1.5">
+            <button onclick="switchTab('dashboard')" id="mob-tab-dashboard" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-lime-300 bg-emerald-900/80 font-bold text-[10px]">
+                <span class="text-base leading-none mb-1">🏠</span>
+                <span>Tổng quan</span>
+            </button>
+            <button onclick="switchTab('simulator')" id="mob-tab-simulator" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-200/80 font-semibold text-[10px]">
+                <span class="text-base leading-none mb-1">🛵</span>
+                <span>Tập lái 360°</span>
+            </button>
+            <button onclick="switchTab('scanner')" id="mob-tab-scanner" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-200/80 font-semibold text-[10px]">
+                <span class="text-base leading-none mb-1">📸</span>
+                <span>Mắt thần AI</span>
+            </button>
+            <button onclick="switchTab('map')" id="mob-tab-map" class="flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-200/80 font-semibold text-[10px]">
+                <span class="text-base leading-none mb-1">🛡️</span>
+                <span>Safe-Pass</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- TOAST NOTIFICATION BANNER -->
+    <div id="toast-container" class="fixed top-16 sm:bottom-5 sm:top-auto right-4 left-4 sm:left-auto z-[120] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- MAIN CONTENT AREA -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ========================================================= -->
+        <!-- MODULE 1: TỔNG QUAN (DASHBOARD)                           -->
+        <!-- ========================================================= -->
+        <section id="view-dashboard" class="space-y-6">
+            <!-- Hero Banner -->
+            <div class="relative rounded-2xl bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 text-white p-6 sm:p-8 shadow-xl overflow-hidden border border-emerald-600/50">
+                <!-- Decorative soft green glow -->
+                <div class="absolute -right-16 -top-16 w-72 h-72 rounded-full bg-emerald-400/15 blur-2xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col lg:flex-row items-center justify-between gap-6">
+                    <div class="max-w-2xl space-y-4">
+                        <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-xs sm:text-sm font-semibold shadow-xs">
+                            <span class="w-2.5 h-2.5 rounded-full bg-lime-400 animate-ping shrink-0"></span>
+                            <span>Chấp hành luật giao thông là biểu hiện của người học sinh có ý thức và trách nhiệm.</span>
+                        </div>
+                        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                            Học từ đường – Vững tay lái <br>
+                            <span class="text-transparent bg-clip-text bg-gradient-to-r from-lime-300 via-emerald-300 to-teal-200">An toàn tới trường mỗi ngày</span>
+                        </h1>
+                        <p class="text-emerald-100/90 text-sm sm:text-base leading-relaxed">
+                            Thay thế cách học luật khô khan bằng công nghệ <strong>Mô phỏng phản xạ tình huống 360°</strong>, <strong>AI Thị giác máy tính nhận diện rủi ro</strong> và <strong>Bản đồ cảnh báo điểm đen học đường</strong>. Giúp học sinh "hiểu đúng ngay trên đường" trước khi cầm lái.
+                        </p>
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <button onclick="switchTab('simulator')" class="px-5 py-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-emerald-950 font-extrabold text-sm shadow-lg shadow-lime-400/25 transition flex items-center gap-2">
+                                <span>🎮 Vào Phòng tập lái giả lập</span>
+                            </button>
+                            <button onclick="switchTab('scanner')" class="px-5 py-3 rounded-xl bg-emerald-950/70 hover:bg-emerald-950 text-emerald-100 font-semibold text-sm border border-emerald-400/40 transition flex items-center gap-2">
+                                <span>📸 Quét rủi ro bằng Mắt thần AI</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SAFE Scooter Logo Badge (Matching user's standalone SAFE Scooter Logo) -->
+                    <div class="flex flex-col items-center shrink-0">
+                        <div id="hero-logo-wrapper" class="w-44 h-40 sm:w-52 sm:h-44 flex items-center justify-center relative group">
+                            <img id="custom-hero-logo-img" class="hidden w-full h-full object-contain drop-shadow-xl" alt="EduRide SAFE Logo">
+                            <!-- Crisp SVG Recreation of the Standalone SAFE Scooter Logo (Transparent Background) -->
+                            <svg id="default-safe-scooter-svg" viewBox="25 70 250 215" class="w-full h-full drop-shadow-xl">
+                                <defs>
+                                    <!-- Light blue-white scooter body gradient -->
+                                    <linearGradient id="safeBodyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#ffffff"/>
+                                        <stop offset="48%" stop-color="#bae6fd"/>
+                                        <stop offset="100%" stop-color="#38bdf8"/>
+                                    </linearGradient>
+                                    <!-- Cream seat gradient -->
+                                    <linearGradient id="seatGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                        <stop offset="0%" stop-color="#fef3c7"/>
+                                        <stop offset="100%" stop-color="#d6c096"/>
+                                    </linearGradient>
+                                </defs>
+
+                                <!-- Rear Wheel -->
+                                <circle cx="204" cy="240" r="34" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+                                <circle cx="204" cy="240" r="19" fill="#f1f5f9" stroke="#0f172a" stroke-width="3"/>
+                                <circle cx="204" cy="240" r="9" fill="#475569"/>
+
+                                <!-- Front Wheel -->
+                                <circle cx="88" cy="240" r="34" fill="#1e293b" stroke="#0f172a" stroke-width="5"/>
+                                <circle cx="88" cy="240" r="19" fill="#f1f5f9" stroke="#0f172a" stroke-width="3"/>
+                                <circle cx="88" cy="240" r="9" fill="#475569"/>
+
+                                <!-- Front Fork & Fender -->
+                                <path d="M 88 240 L 104 185" stroke="#cbd5e1" stroke-width="10" stroke-linecap="round"/>
+                                <path d="M 48 228 Q 76 196 116 218 Q 92 224 48 228 Z" fill="url(#safeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+
+                                <!-- Rear Tail Light -->
+                                <rect x="234" y="168" width="16" height="24" rx="7" fill="#ef4444" stroke="#0f172a" stroke-width="4"/>
+                                <rect x="238" y="172" width="5" height="10" rx="2" fill="#fca5a5"/>
+
+                                <!-- Cream Seat -->
+                                <path d="M 150 132 C 175 120 225 122 235 138 C 240 148 225 156 195 156 L 152 154 C 144 152 142 138 150 132 Z" fill="url(#seatGrad)" stroke="#0f172a" stroke-width="4.5"/>
+                                <path d="M 154 143 Q 192 145 230 141" fill="none" stroke="#92400e" stroke-width="2" stroke-dasharray="4 3"/>
+
+                                <!-- Scooter Body Spelling "SAFE" -->
+                                <!-- Letter S (Front Fairing) -->
+                                <path d="M 122 126 C 102 118 74 128 74 152 C 74 176 112 176 112 194 C 112 206 86 208 66 200 C 56 196 52 214 66 222 C 92 234 136 226 136 192 C 136 164 98 164 98 148 C 98 138 114 138 124 142 C 134 146 134 130 122 126 Z" fill="url(#safeBodyGrad)" stroke="#0f172a" stroke-width="5" stroke-linejoin="round"/>
+                                <!-- Letter A -->
+                                <path d="M 136 222 L 152 168 C 156 156 172 156 176 168 L 190 222 L 172 222 L 169 210 L 157 210 L 154 222 Z M 160 196 L 166 196 L 163 182 Z" fill="url(#safeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                                <!-- Letter F -->
+                                <path d="M 186 156 L 218 156 L 218 171 L 202 171 L 202 182 L 215 182 L 215 196 L 202 196 L 202 222 L 186 222 Z" fill="url(#safeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                                <!-- Letter E -->
+                                <path d="M 212 156 L 242 156 L 242 170 L 226 170 L 226 181 L 240 181 L 240 195 L 226 195 L 226 207 L 242 207 L 242 222 L 212 222 Z" fill="url(#safeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+
+                                <!-- Handlebar & Headlight Assembly -->
+                                <rect x="60" y="92" width="32" height="14" rx="7" fill="#64748b" stroke="#0f172a" stroke-width="4"/>
+                                <rect x="150" y="92" width="34" height="14" rx="7" fill="#64748b" stroke="#0f172a" stroke-width="4"/>
+                                <path d="M 88 90 L 152 88 L 152 110 L 88 112 Z" fill="url(#safeBodyGrad)" stroke="#0f172a" stroke-width="4.5" stroke-linejoin="round"/>
+                                <!-- Yellow Round Headlight -->
+                                <circle cx="102" cy="100" r="22" fill="#facc15" stroke="#0f172a" stroke-width="4.5"/>
+                                <ellipse cx="96" cy="93" rx="6" ry="9" transform="rotate(-25 96 93)" fill="#fef9c3"/>
+                            </svg>
+                        </div>
+                        <label id="admin-logo-upload-btn" class="hidden mt-2 cursor-pointer text-[11px] font-semibold text-emerald-100 hover:text-white bg-emerald-950/80 hover:bg-emerald-950 px-3 py-1.5 rounded-full border border-lime-400/50 transition flex items-center gap-1.5 shadow-md">
+                            <span>👑 Đổi ảnh logo (Admin)</span>
+                            <input type="file" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Core Pillars Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                <div onclick="switchTab('simulator')" class="group cursor-pointer bg-white rounded-2xl p-6 border border-emerald-200 shadow-xs hover:shadow-md hover:border-emerald-400 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
+                        🚦
+                    </div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-emerald-600 mb-1">Trụ cột 01 • Thực hành phản xạ</div>
+                    <h3 class="text-lg font-extrabold text-emerald-950 mb-2">Phòng tập lái giả lập 360°</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                        Mô phỏng trực quan 4 tình huống giao thông nguy hiểm nhất với học sinh đi xe điện (điểm mù xe tải, sang đường không xi-nhan, phanh gấp đường trơn...).
+                    </p>
+                    <span class="text-xs font-bold text-emerald-700 group-hover:underline">Bắt đầu luyện tập ngay →</span>
+                </div>
+
+                <div onclick="switchTab('scanner')" class="group cursor-pointer bg-white rounded-2xl p-6 border border-emerald-200 shadow-xs hover:shadow-md hover:border-teal-400 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
+                        🤖
+                    </div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-teal-600 mb-1">Trụ cột 02 • Thị giác máy tính</div>
+                    <h3 class="text-lg font-extrabold text-emerald-950 mb-2">Mắt thần AI nhận diện rủi ro</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                        Chụp hoặc tải ảnh tuyến đường đi học hằng ngày; AI tự động khoanh vùng các điểm khuất tầm nhìn, xe đỗ lấn làn và hành vi thiếu an toàn.
+                    </p>
+                    <span class="text-xs font-bold text-teal-700 group-hover:underline">Trải nghiệm AI quét ảnh →</span>
+                </div>
+
+                <div onclick="switchTab('map')" class="group cursor-pointer bg-white rounded-2xl p-6 border border-emerald-200 shadow-xs hover:shadow-md hover:border-lime-500 transition-all">
+                    <div class="w-12 h-12 rounded-xl bg-lime-100 text-lime-700 flex items-center justify-center text-2xl mb-4 group-hover:scale-110 transition">
+                        🛡️
+                    </div>
+                    <div class="text-xs font-bold uppercase tracking-wider text-lime-700 mb-1">Trụ cột 03 • Dữ liệu cộng đồng</div>
+                    <h3 class="text-lg font-extrabold text-emerald-950 mb-2">Bản đồ Điểm đen & Safe-Pass</h3>
+                    <p class="text-sm text-slate-600 leading-relaxed mb-4">
+                        Cảnh báo các nút giao nguy hiểm quanh cổng trường theo thời gian thực và cấp Hộ chiếu số Safe-Pass đồng bộ với nhà trường & phụ huynh.
+                    </p>
+                    <span class="text-xs font-bold text-lime-700 group-hover:underline">Mở bản đồ & Hộ chiếu số →</span>
+                </div>
+            </div>
+
+            <!-- Live Readiness & School Pilot Metrics -->
+            <div class="bg-white rounded-2xl p-6 border border-emerald-200 shadow-xs">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-emerald-950">Hồ sơ Năng lực An toàn Giao thông Cá nhân</h2>
+                        <p class="text-xs text-slate-500">Dữ liệu cập nhật tự động khi học sinh hoàn thành bài mô phỏng và đóng góp cảnh báo tuyến đường</p>
+                    </div>
+                    <span id="readiness-badge" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                        ⏳ Đang rèn luyện (Hoàn thành <span id="completed-count">1</span>/4 tình huống)
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+                        <div class="text-xs text-emerald-700 font-semibold mb-1">Tình huống đã vượt qua</div>
+                        <div class="text-2xl font-extrabold text-emerald-950"><span id="stat-scenarios">1</span> / 4</div>
+                        <div class="w-full bg-emerald-200/70 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="bar-scenarios" class="bg-emerald-600 h-full rounded-full transition-all duration-500" style="width: 25%"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-teal-50/70 border border-teal-200/80">
+                        <div class="text-xs text-teal-700 font-semibold mb-1">Chỉ số phản xạ an toàn</div>
+                        <div class="text-2xl font-extrabold text-teal-900"><span id="stat-reflex">78</span>%</div>
+                        <div class="w-full bg-teal-200/70 h-2 rounded-full mt-2 overflow-hidden">
+                            <div id="bar-reflex" class="bg-teal-600 h-full rounded-full transition-all duration-500" style="width: 78%"></div>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-lime-50/70 border border-lime-200/80">
+                        <div class="text-xs text-lime-800 font-semibold mb-1">Điểm đen đã báo cáo</div>
+                        <div class="text-2xl font-extrabold text-lime-900"><span id="stat-reports">2</span> điểm</div>
+                        <p class="text-[11px] text-lime-700 mt-1.5">Giúp 340+ học sinh cùng tuyến tránh rủi ro</p>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-green-50/80 border border-green-200">
+                        <div class="text-xs text-green-800 font-semibold mb-1">Trạng thái Hộ chiếu Safe-Pass</div>
+                        <div id="stat-pass-status" class="text-lg font-extrabold text-amber-600">Chờ hoàn tất 4/4 bài</div>
+                        <button onclick="switchTab('map')" class="text-[11px] font-bold text-emerald-700 hover:underline mt-1.5">Xem thẻ chứng nhận →</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 2: PHÒNG TẬP LÁI GIẢ LẬP 360° (SIMULATOR)          -->
+        <!-- ========================================================= -->
+        <section id="view-simulator" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-emerald-950">Phòng tập lái giả lập tình huống thực tế</h2>
+                    <p class="text-sm text-slate-600">Quan sát diễn biến trên đường và đưa ra quyết định xử lý trong <strong>5 giây</strong> như khi đang cầm lái.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="resetSimulation()" class="px-4 py-2 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-900 text-xs font-bold transition">
+                        ↻ Chạy lại tình huống
+                    </button>
+                </div>
+            </div>
+
+            <!-- Scenario Selector Tabs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="scenario-selector"></div>
+
+            <!-- Main Simulator Stage -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Interactive Canvas Viewport (7 cols) -->
+                <div class="lg:col-span-7 bg-slate-900 rounded-2xl overflow-hidden shadow-xl border border-emerald-800 relative">
+                    <!-- Top HUD Overlay -->
+                    <div class="flex items-center justify-between px-4 py-2.5 bg-slate-950/90 text-white border-b border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <span id="sim-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <span id="sim-status-text" class="text-xs font-bold tracking-wide text-emerald-100">Sẵn sàng mô phỏng</span>
+                        </div>
+                        <div id="sim-timer-badge" class="hidden px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-extrabold animate-pulse">
+                            ⏱️ Thời gian phản xạ: <span id="sim-countdown">5.0</span>s
+                        </div>
+                    </div>
+
+                    <!-- Simulation Canvas -->
+                    <div class="relative w-full aspect-[16/10] bg-slate-800">
+                        <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+                        <!-- Start Overlay Prompt -->
+                        <div id="sim-start-overlay" class="absolute inset-0 bg-slate-950/70 backdrop-blur-[2px] flex flex-col items-center justify-center p-6 text-center text-white">
+                            <div class="w-14 h-14 rounded-2xl bg-emerald-500 flex items-center justify-center text-2xl mb-3 shadow-lg shadow-emerald-500/30">🛵</div>
+                            <h3 id="sim-overlay-title" class="text-lg sm:text-xl font-extrabold mb-1">Tình huống 1: Điểm mù xe tải khi rẽ phải</h3>
+                            <p id="sim-overlay-desc" class="text-xs sm:text-sm text-emerald-100 max-w-md mb-4">Bạn đang đi xe đạp điện sát lề phải, phía trước có xe tải lớn bật xi-nhan rẽ phải.</p>
+                            <button onclick="startSimulation()" class="px-6 py-3 rounded-xl bg-lime-400 hover:bg-lime-300 text-emerald-950 font-extrabold text-sm shadow-lg transition">
+                                ▶ Bắt đầu chạy tình huống
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Legend -->
+                    <div class="px-4 py-2.5 bg-slate-950 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+                        <span>Góc nhìn mô phỏng: Tuyến đường đô thị hỗn hợp (Việt Nam)</span>
+                        <span>Phương tiện của bạn: Xe đạp điện / Xe máy điện</span>
+                    </div>
+                </div>
+
+                <!-- Decision & Legal Analysis Panel (5 cols) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-emerald-200 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-xs font-extrabold">BẢNG XỬ LÝ TÌNH HUỐNG</span>
+                        <span id="sim-difficulty" class="text-xs font-semibold text-rose-600">Mức độ: Nguy hiểm cao</span>
+                    </div>
+
+                    <h3 id="sim-question" class="text-base font-extrabold text-emerald-950 leading-snug">
+                        Xe tải phía trước đang bật xi-nhan phải tại ngã tư trong khi bạn đang đi song song sát lề phải. Bạn xử lý thế nào?
+                    </h3>
+
+                    <!-- Answer Options -->
+                    <div id="sim-options" class="space-y-2.5"></div>
+
+                    <!-- Explanation Feedback Box -->
+                    <div id="sim-feedback" class="hidden p-4 rounded-xl border text-sm space-y-2">
+                        <div id="sim-feedback-header" class="font-extrabold flex items-center gap-2"></div>
+                        <p id="sim-feedback-physics" class="text-xs leading-relaxed"></p>
+                        <div id="sim-feedback-law" class="text-xs font-semibold pt-2 border-t border-black/10"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 3: MẮT THẦN AI QUÉT RỦI RO (AI RISK SCANNER)       -->
+        <!-- ========================================================= -->
+        <section id="view-scanner" class="hidden space-y-6">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-emerald-950">Mắt thần AI – Quét & Nhận diện rủi ro trên đường đi học</h2>
+                    <p class="text-sm text-slate-600">Sử dụng mô hình thị giác máy tính (Computer Vision) phát hiện điểm mù, phương tiện đỗ sai quy định và hành vi mất an toàn quanh cổng trường.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-white border border-emerald-300 hover:bg-emerald-50 text-emerald-900 text-xs font-bold transition flex items-center gap-2 shadow-xs">
+                        <span>📤 Tải ảnh thực tế của bạn</span>
+                        <input type="file" id="image-upload-input" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    </label>
+                    <button onclick="runAIScan()" id="btn-run-scan" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition shadow-md shadow-emerald-600/20 flex items-center gap-2">
+                        <span>🔍 Quét phân tích AI ngay</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Preset Sample Scenes -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <button onclick="selectScannerPreset(0)" id="preset-btn-0" class="preset-btn p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/80 text-left transition">
+                    <div class="text-xs font-extrabold text-emerald-800">Ảnh mẫu 01 • Cổng trường giờ tan tầm</div>
+                    <div class="text-xs text-slate-600 mt-0.5">Ô tô phụ huynh đỗ lấn làn + học sinh đi hàng ngang</div>
+                </button>
+                <button onclick="selectScannerPreset(1)" id="preset-btn-1" class="preset-btn p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 text-left transition">
+                    <div class="text-xs font-extrabold text-slate-800">Ảnh mẫu 02 • Ngã ba khuất tầm nhìn</div>
+                    <div class="text-xs text-slate-600 mt-0.5">Xe tải lớn đỗ sát góc cua che khuất xe điện</div>
+                </button>
+                <button onclick="selectScannerPreset(2)" id="preset-btn-2" class="preset-btn p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 text-left transition">
+                    <div class="text-xs font-extrabold text-slate-800">Ảnh mẫu 03 • Nút giao không đèn tín hiệu</div>
+                    <div class="text-xs text-slate-600 mt-0.5">Xung đột hướng rẽ trái cắt ngang dòng xe thẳng</div>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- AI Viewport (7 cols) -->
+                <div class="lg:col-span-7 bg-slate-900 rounded-2xl overflow-hidden shadow-xl border border-emerald-800 relative">
+                    <div class="px-4 py-2.5 bg-slate-950 text-white border-b border-slate-800 flex items-center justify-between text-xs">
+                        <span class="font-mono text-emerald-400 font-bold">EDURIDE-VISION v2.6 // YOLOv8-SAFETY</span>
+                        <span id="scanner-engine-status" class="text-slate-400">READY</span>
+                    </div>
+
+                    <div class="relative w-full aspect-[16/10] bg-slate-800 overflow-hidden" id="scanner-viewport">
+                        <canvas id="scannerCanvas" class="w-full h-full block"></canvas>
+                        <img id="uploaded-preview" class="hidden w-full h-full object-contain bg-slate-900" alt="Uploaded scene">
+                        <!-- Animated Laser Bar -->
+                        <div id="scanner-laser" class="ai-laser hidden"></div>
+                    </div>
+                </div>
+
+                <!-- AI Diagnostic Output (5 cols) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-emerald-200 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-base font-extrabold text-emerald-950">Kết quả phân tích rủi ro AI</h3>
+                        <span id="ai-risk-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">Chưa quét</span>
+                    </div>
+
+                    <div id="ai-results-list" class="space-y-3">
+                        <div class="p-4 rounded-xl bg-emerald-50/60 border border-emerald-200/80 text-center text-sm text-emerald-800">
+                            Nhấn nút <strong>"Quét phân tích AI ngay"</strong> để hệ thống nhận diện các vùng nguy hiểm tiềm ẩn trên bức ảnh.
+                        </div>
+                    </div>
+
+                    <div id="ai-action-footer" class="hidden pt-3 border-t border-slate-100">
+                        <button onclick="pushScanToMap()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition flex items-center justify-center gap-2">
+                            <span>📍 Gửi cảnh báo này lên Bản đồ Điểm đen (+50 XP)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- MODULE 4: BẢN ĐỒ ĐIỂM ĐEN & HỘ CHIẾU SỐ SAFE-PASS         -->
+        <!-- ========================================================= -->
+        <section id="view-map" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- Left: Interactive School Safety Map (7 cols) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-emerald-200 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg font-extrabold text-emerald-950">Bản đồ Cảnh báo Điểm đen Học đường</h2>
+                            <p class="text-xs text-slate-500">Nhấp vào từng điểm cảnh báo để xem hướng dẫn phòng tránh cho học sinh</p>
+                        </div>
+                        <button onclick="openReportModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition shadow-xs">
+                            + Báo cáo điểm nguy hiểm mới
+                        </button>
+                    </div>
+
+                    <!-- Stylized Interactive Vector City Map -->
+                    <div class="relative w-full aspect-[16/10] rounded-xl overflow-hidden border border-emerald-200 bg-emerald-50/70 select-none" id="interactive-map">
+                        <svg viewBox="0 0 800 500" class="w-full h-full">
+                            <!-- Park / Green Zones -->
+                            <rect x="30" y="30" width="180" height="120" rx="16" fill="#bbf7d0" opacity="0.75"/>
+                            <rect x="560" y="320" width="200" height="140" rx="16" fill="#bbf7d0" opacity="0.75"/>
+                            <!-- River -->
+                            <path d="M 680 0 Q 640 250 710 500" stroke="#7dd3fc" stroke-width="38" fill="none"/>
+
+                            <!-- Major Roads -->
+                            <line x1="0" y1="200" x2="800" y2="200" stroke="#cbd5e1" stroke-width="34"/>
+                            <line x1="0" y1="200" x2="800" y2="200" stroke="#ffffff" stroke-width="2" stroke-dasharray="12 10"/>
+
+                            <line x1="260" y1="0" x2="260" y2="500" stroke="#cbd5e1" stroke-width="30"/>
+                            <line x1="260" y1="0" x2="260" y2="500" stroke="#ffffff" stroke-width="2" stroke-dasharray="12 10"/>
+
+                            <path d="M 0 380 Q 350 370 520 200 T 800 90" stroke="#cbd5e1" stroke-width="26" fill="none"/>
+
+                            <!-- School Campus Landmark -->
+                            <rect x="85" y="105" width="110" height="65" rx="10" fill="#059669"/>
+                            <text x="140" y="135" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">THPT CHUYÊN</text>
+                            <text x="140" y="150" fill="#d1fae5" font-size="10" text-anchor="middle">LÊ QUÝ ĐÔN</text>
+
+                            <rect x="430" y="310" width="105" height="60" rx="10" fill="#0d9488"/>
+                            <text x="482" y="338" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">THCS</text>
+                            <text x="482" y="353" fill="#ccfbf1" font-size="10" text-anchor="middle">NGUYỄN DU</text>
+                        </svg>
+
+                        <!-- Dynamic Hotspot Pins Overlay -->
+                        <div id="map-pins-layer" class="absolute inset-0"></div>
+                    </div>
+
+                    <!-- Selected Pin Detail Box -->
+                    <div id="selected-pin-card" class="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                        <div class="flex items-center justify-between mb-1">
+                            <span id="pin-badge" class="px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-700">NGUY CƠ CAO</span>
+                            <span id="pin-votes" class="text-xs text-slate-500 font-semibold">👍 48 xác nhận</span>
+                        </div>
+                        <h4 id="pin-title" class="text-sm font-extrabold text-emerald-950">Ngã tư Trần Hưng Đạo – Lý Thường Kiệt</h4>
+                        <p id="pin-desc" class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            Điểm mù xe buýt & xe tải rẽ phải vào giờ tan học (11h30 & 17h00). Học sinh đi xe đạp điện thường cố vượt lên bên phải.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right: Digital Safe-Pass Student Card (5 cols) -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="safepass-card rounded-2xl p-6 text-white shadow-xl border border-emerald-400/40">
+                        <div class="flex items-center justify-between mb-5">
+                            <div class="flex items-center gap-2">
+                                <span class="w-8 h-8 rounded-lg bg-lime-400 text-emerald-950 font-extrabold flex items-center justify-center text-sm">✓</span>
+                                <div>
+                                    <div class="text-xs font-extrabold tracking-wider uppercase text-lime-300">HỘ CHIẾU AN TOÀN SỐ</div>
+                                    <div class="text-[11px] text-emerald-100">EduRide Safe-Pass 2026</div>
+                                </div>
+                            </div>
+                            <span id="card-cert-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40">
+                                Đang rèn luyện
+                            </span>
+                        </div>
+
+                        <div class="space-y-3 mb-5">
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider text-emerald-200">Họ và tên học sinh</div>
+                                <div id="card-student-name" class="text-lg font-extrabold">PHAN THỊ MỸ HIỆP</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <div class="text-[10px] uppercase text-emerald-200">Tài khoản liên kết</div>
+                                    <div id="card-auth-provider" class="font-bold truncate">SĐT: +84 912***678</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] uppercase text-emerald-200">Phương tiện đăng ký</div>
+                                    <div class="font-bold">Xe máy điện (&lt; 4kW)</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4 border-t border-white/15 flex items-center justify-between gap-4">
+                            <div class="text-xs space-y-1">
+                                <div class="text-emerald-200">Tiến độ sát hạch tình huống: <strong class="text-white"><span id="card-progress">1</span>/4</strong></div>
+                                <div class="text-emerald-200">Điểm rèn luyện ATGT: <strong class="text-lime-300"><span id="card-xp">850</span> XP</strong></div>
+                                <div class="text-[11px] text-emerald-200/80">Mã xác thực: #ER-2026-11A2</div>
+                            </div>
+                            <!-- Crisp SVG QR Code -->
+                            <div class="w-16 h-16 bg-white p-1.5 rounded-xl shrink-0">
+                                <svg viewBox="0 0 36 36" class="w-full h-full fill-emerald-950">
+                                    <rect x="2" y="2" width="10" height="10"/><rect x="4" y="4" width="6" height="6" fill="#fff"/><rect x="5" y="5" width="4" height="4"/>
+                                    <rect x="24" y="2" width="10" height="10"/><rect x="26" y="4" width="6" height="6" fill="#fff"/><rect x="27" y="5" width="4" height="4"/>
+                                    <rect x="2" y="24" width="10" height="10"/><rect x="4" y="26" width="6" height="6" fill="#fff"/><rect x="5" y="27" width="4" height="4"/>
+                                    <rect x="15" y="4" width="4" height="4"/><rect x="15" y="12" width="6" height="6"/><rect x="24" y="16" width="4" height="8"/>
+                                    <rect x="15" y="24" width="8" height="4"/><rect x="28" y="28" width="6" height="6"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- School Sync Info Box -->
+                    <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-xs space-y-3">
+                        <h3 class="text-sm font-extrabold text-emerald-950">Giá trị thực tiễn của Safe-Pass</h3>
+                        <ul class="text-xs text-slate-600 space-y-2 leading-relaxed">
+                            <li class="flex items-start gap-2">
+                                <span class="text-emerald-600 font-bold">✓</span>
+                                <span><strong>Đối với Nhà trường:</strong> Thay thế việc ký cam kết giấy hình thức bằng dữ liệu năng lực thực hành giao thông thực tế của từng học sinh.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="text-emerald-600 font-bold">✓</span>
+                                <span><strong>Đối với Phụ huynh:</strong> Nhận thông báo khi con hoàn thành đủ 4 tình huống phản xạ an toàn trước khi giao xe điện/xe gắn máy.</span>
+                            </li>
+                        </ul>
+                        <button onclick="switchTab('simulator')" class="w-full py-2.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold text-xs transition">
+                            Hoàn thành nốt tình huống để mở khóa chứng nhận →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: REPORT NEW BLACKSPOT -->
+    <div id="report-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-emerald-200 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-emerald-950">Báo cáo Điểm nguy hiểm mới</h3>
+                <button onclick="closeReportModal()" class="text-slate-400 hover:text-slate-700 font-bold text-lg">✕</button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tên nút giao / Tuyến đường</label>
+                    <input type="text" id="new-pin-title" placeholder="VD: Ngã ba đường Nguyễn Văn Linh..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mức độ nguy hiểm</label>
+                    <select id="new-pin-level" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500 text-sm">
+                        <option value="high">Nguy cơ cao (Điểm mù / Tốc độ cao)</option>
+                        <option value="medium">Cảnh báo ùn tắc / Khuất tầm nhìn</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả rủi ro & Khuyến cáo cho học sinh</label>
+                    <textarea id="new-pin-desc" rows="3" placeholder="Mô tả tình huống thường gặp tại điểm này..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 focus:outline-none focus:border-emerald-500 text-sm"></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeReportModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50">Hủy</button>
+                <button onclick="submitNewPin()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">Gửi cảnh báo (+50 XP)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-emerald-950 text-emerald-200/80 py-5 mt-12 border-t border-emerald-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div>
+                <strong class="text-white">EduRide</strong> – Sáng kiến Tham dự Cuộc thi <em>Sáng kiến An toàn Giao thông Việt Nam năm 2026</em>
+            </div>
+            <div>Chấp hành luật giao thông là biểu hiện của người học sinh có ý thức và trách nhiệm.</div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC                                          -->
+    <!-- ===================================================================== -->
+    <script>
+        // --- ADMIN GMAIL CONFIGURATION ---
+        const ADMIN_EMAIL = 'ptmhiep2504@gmail.com';
+
+        // --- GLOBAL STATE ---
+        const appState = {
+            currentTab: 'dashboard',
+            xp: 850,
+            passedScenarios: new Set([0]),
+            reflexScore: 78,
+            reportsCount: 2,
+            currentScenarioIdx: 0,
+            currentScannerPreset: 0,
+            hasCustomUpload: false,
+            isAdmin: false,
+            user: {
+                name: 'Phan Thị Mỹ Hiệp',
+                identifier: 'SĐT: +84 912***678',
+                provider: 'phone'
+            }
+        };
+
+        // --- AUTHENTICATION LOGIC (PHONE OTP & GOOGLE) ---
+        function sendPhoneOTP() {
+            const nameInput = document.getElementById('login-fullname').value.trim();
+            const phoneInput = document.getElementById('login-phone').value.trim();
+            if (!nameInput) {
+                showToast('Vui lòng nhập họ và tên học sinh!', 'warning');
+                return;
+            }
+            if (phoneInput.length < 9) {
+                showToast('Vui lòng nhập số điện thoại hợp lệ (ít nhất 9 số)!', 'warning');
+                return;
+            }
+            document.getElementById('display-phone-num').textContent = phoneInput;
+            document.getElementById('auth-phone-step').classList.add('hidden');
+            document.getElementById('auth-otp-step').classList.remove('hidden');
+            document.getElementById('login-otp-input').focus();
+            showToast('Mã xác thực OTP (2026) đã được gửi tới số điện thoại của bạn!', 'info');
+        }
+
+        function resetPhoneAuth() {
+            document.getElementById('auth-otp-step').classList.add('hidden');
+            document.getElementById('auth-phone-step').classList.remove('hidden');
+        }
+
+        function verifyPhoneOTP() {
+            const otp = document.getElementById('login-otp-input').value.trim();
+            const nameInput = document.getElementById('login-fullname').value.trim() || 'Phan Thị Mỹ Hiệp';
+            const phoneInput = document.getElementById('login-phone').value.trim();
+
+            if (otp !== '2026' && otp.length !== 4) {
+                showToast('Mã OTP chưa đúng! Hãy nhập mã 2026 để đăng nhập.', 'warning');
+                return;
+            }
+
+            completeLogin(nameInput, `SĐT: ${phoneInput}`, 'Đã xác thực SĐT');
+        }
+
+        function openGoogleAccountPicker() {
+            document.getElementById('google-picker-modal').classList.remove('hidden');
+        }
+
+        function closeGoogleAccountPicker() {
+            document.getElementById('google-picker-modal').classList.add('hidden');
+        }
+
+        function loginWithGoogle(fullName, email) {
+            closeGoogleAccountPicker();
+            const isAdminUser = email.trim().toLowerCase() === ADMIN_EMAIL;
+            completeLogin(fullName, email, isAdminUser ? 'Quản trị viên (Admin)' : 'Google Account', isAdminUser);
+        }
+
+        function completeLogin(fullName, identifier, subLabel, isAdminUser = false) {
+            appState.user = { name: fullName, identifier, subLabel };
+            appState.isAdmin = isAdminUser;
+
+            // Show or hide Admin-only logo customization button
+            const adminLogoBtn = document.getElementById('admin-logo-upload-btn');
+            if (adminLogoBtn) {
+                if (isAdminUser) {
+                    adminLogoBtn.classList.remove('hidden');
+                } else {
+                    adminLogoBtn.classList.add('hidden');
+                }
+            }
+
+            // Generate initials for avatar
+            const words = fullName.split(' ').filter(Boolean);
+            const initials = words.length >= 2
+                ? (words[0][0] + words[words.length - 1][0]).toUpperCase()
+                : fullName.slice(0, 2).toUpperCase();
+
+            document.getElementById('header-avatar').textContent = initials;
+            document.getElementById('header-user-name').textContent = fullName;
+            document.getElementById('header-user-sub').textContent = subLabel;
+            document.getElementById('card-student-name').textContent = fullName.toUpperCase();
+            document.getElementById('card-auth-provider').textContent = identifier;
+
+            document.getElementById('auth-gateway').classList.add('hidden');
+            showToast(
+                isAdminUser
+                    ? `Xin chào Quản trị viên ${fullName}! Bạn có quyền chỉnh sửa logo hệ thống.`
+                    : `Chào mừng ${fullName} đến với EduRide!`,
+                'success'
+            );
+        }
+
+        function logoutUser() {
+            appState.isAdmin = false;
+            const adminLogoBtn = document.getElementById('admin-logo-upload-btn');
+            if (adminLogoBtn) adminLogoBtn.classList.add('hidden');
+
+            document.getElementById('auth-gateway').classList.remove('hidden');
+            resetPhoneAuth();
+            document.getElementById('login-otp-input').value = '';
+            showToast('Bạn đã đăng xuất khỏi hệ thống.', 'info');
+        }
+
+        // --- NAVIGATION & TABS ---
+        function switchTab(tabId) {
+            appState.currentTab = tabId;
+            ['dashboard', 'simulator', 'scanner', 'map'].forEach(id => {
+                const view = document.getElementById(`view-${id}`);
+                const btn = document.getElementById(`tab-${id}`);
+                const mobBtn = document.getElementById(`mob-tab-${id}`);
+                if (id === tabId) {
+                    view.classList.remove('hidden');
+                    if (btn) btn.className = "nav-btn active flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all bg-emerald-500 text-emerald-950 shadow";
+                    if (mobBtn) mobBtn.className = "flex flex-col items-center justify-center py-1.5 rounded-xl text-lime-300 bg-emerald-900/80 font-bold text-[10px]";
+                } else {
+                    view.classList.add('hidden');
+                    if (btn) btn.className = "nav-btn flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-all text-emerald-100 hover:text-white hover:bg-emerald-800/70";
+                    if (mobBtn) mobBtn.className = "flex flex-col items-center justify-center py-1.5 rounded-xl text-emerald-200/80 font-semibold text-[10px]";
+                }
+            });
+
+            if (tabId === 'simulator') {
+                resizeSimCanvas();
+                drawSimFrame();
+            } else if (tabId === 'scanner') {
+                resizeScannerCanvas();
+                if (!appState.hasCustomUpload) drawScannerPreset(appState.currentScannerPreset);
+            } else if (tabId === 'map') {
+                renderMapPins();
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- TOAST NOTIFICATIONS ---
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-700 text-white border-emerald-400',
+                warning: 'bg-amber-600 text-white border-amber-400',
+                info: 'bg-emerald-950 text-white border-emerald-600'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all transform translate-y-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${type === 'success' ? '✅' : type === 'warning' ? '⚠️' : 'ℹ️'}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        // --- UPDATE STATS & SAFE-PASS UI ---
+        function updateMetricsUI() {
+            const passedCount = appState.passedScenarios.size;
+            document.getElementById('header-xp').textContent = appState.xp;
+            document.getElementById('card-xp').textContent = appState.xp;
+            document.getElementById('completed-count').textContent = passedCount;
+            document.getElementById('stat-scenarios').textContent = passedCount;
+            document.getElementById('card-progress').textContent = passedCount;
+            document.getElementById('bar-scenarios').style.width = `${(passedCount / 4) * 100}%`;
+
+            document.getElementById('stat-reflex').textContent = appState.reflexScore;
+            document.getElementById('bar-reflex').style.width = `${appState.reflexScore}%`;
+            document.getElementById('stat-reports').textContent = appState.reportsCount;
+
+            const badge = document.getElementById('readiness-badge');
+            const passStatus = document.getElementById('stat-pass-status');
+            const cardCertBadge = document.getElementById('card-cert-badge');
+
+            if (passedCount >= 4) {
+                badge.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300";
+                badge.innerHTML = "✅ Đã đạt chuẩn Safe-Pass (4/4 tình huống)";
+                passStatus.textContent = "ĐÃ XÁC THỰC ✓";
+                passStatus.className = "text-lg font-extrabold text-emerald-600";
+                cardCertBadge.textContent = "ĐÃ XÁC THỰC ✓";
+                cardCertBadge.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-lime-400 text-emerald-950 shadow-xs";
+            } else {
+                badge.innerHTML = `⏳ Đang rèn luyện (Hoàn thành <span id="completed-count">${passedCount}</span>/4 tình huống)`;
+            }
+        }
+
+        // --- CUSTOM LOGO UPLOAD HANDLER (ADMIN ONLY, WITH TRANSPARENT BACKGROUND) ---
+        function applySavedLogo(dataUrl) {
+            if (!dataUrl) return;
+            const img = document.getElementById('custom-hero-logo-img');
+            img.src = dataUrl;
+            img.classList.remove('hidden');
+            document.getElementById('default-safe-scooter-svg').classList.add('hidden');
+
+            const authImg = document.getElementById('custom-auth-logo-img');
+            if (authImg) {
+                authImg.src = dataUrl;
+                authImg.classList.remove('hidden');
+                document.getElementById('default-auth-scooter-svg').classList.add('hidden');
+            }
+        }
+
+        function handleLogoUpload(event) {
+            if (!appState.isAdmin) {
+                showToast('Chỉ tài khoản Gmail Quản trị viên mới được phép thay đổi logo!', 'warning');
+                return;
+            }
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const tempImg = new Image();
+                tempImg.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = tempImg.width;
+                    canvas.height = tempImg.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(tempImg, 0, 0);
+                    try {
+                        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                        const data = imgData.data;
+                        for (let i = 0; i < data.length; i += 4) {
+                            const r = data[i], g = data[i + 1], b = data[i + 2];
+                            if ((r > 235 && g > 235 && b > 235) || (r < 20 && g < 20 && b < 20)) {
+                                data[i + 3] = 0;
+                            }
+                        }
+                        ctx.putImageData(imgData, 0, 0);
+                    } catch (err) { /* ignore */ }
+
+                    const transparentUrl = canvas.toDataURL('image/png');
+                    applySavedLogo(transparentUrl);
+                    try {
+                        localStorage.setItem('eduride_admin_logo', transparentUrl);
+                    } catch (err) { /* ignore storage quota */ }
+                    showToast('Đã cập nhật & lưu logo mới của Quản trị viên!', 'success');
+                };
+                tempImg.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // =========================================================================
+        // MODULE 2: INTERACTIVE 360° STREET SIMULATOR
+        // =========================================================================
+        const scenarios = [
+            {
+                id: 0,
+                shortTitle: '1. Điểm mù xe tải rẽ phải',
+                title: 'Tình huống 1: Điểm mù xe tải khi rẽ phải',
+                desc: 'Xe tải lớn phía trước đang bật xi-nhan rẽ phải tại ngã tư trong khi bạn đi sát lề phải.',
+                difficulty: 'Mức độ: Nguy hiểm chết người',
+                question: 'Xe tải phía trước đang bật xi-nhan phải tại ngã tư trong khi bạn đang đi song song sát lề phải. Bạn xử lý thế nào?',
+                options: [
+                    { text: 'Tăng ga vượt nhanh qua bên phải trước khi xe tải kịp đánh lái', correct: false },
+                    { text: 'Giảm tốc độ, giữ khoảng cách lùi hẳn về phía sau đuôi xe tải và nhường đường', correct: true },
+                    { text: 'Bấm còi liên tục và giữ nguyên tốc độ đi sát hông xe tải', correct: false }
+                ],
+                physics: 'Cơ chế vật lý: Xe tải dài có vùng "điểm mù" rất lớn bên hông phải và tạo ra "vùng quét bánh sau" (bánh sau ép sát vào lề hơn bánh trước khi cua), dễ cuốn xe đạp điện vào gầm.',
+                law: 'Căn cứ Luật Trật tự, ATGT đường bộ 2024 (Điều 14 & Điều 15): Không được vượt bên phải xe đang có tín hiệu chuyển hướng rẽ phải; phải giảm tốc độ nhường đường an toàn.'
+            },
+            {
+                id: 1,
+                shortTitle: '2. Sang đường không xi-nhan',
+                title: 'Tình huống 2: Chuyển hướng sang đường trước cổng trường',
+                desc: 'Bạn chuẩn bị rẽ trái sang đường để vào cổng trường trong dòng phương tiện đang di chuyển.',
+                difficulty: 'Mức độ: Rất cao',
+                question: 'Cách cổng trường 40m, bạn cần rẽ trái qua đường có hai chiều xe chạy. Thao tác chuẩn là gì?',
+                options: [
+                    { text: 'Bật xi-nhan trái sát nút rẽ 2m rồi đánh lái sang ngay cho kịp giờ vào lớp', correct: false },
+                    { text: 'Bật xi-nhan trước 30m, quan sát gương chiếu hậu & ngoái đầu kiểm tra điểm mù, giảm tốc nhường xe đi thẳng', correct: true },
+                    { text: 'Giơ tay xin đường rồi đi chéo từ từ qua làn xe ngược chiều', correct: false }
+                ],
+                physics: 'Cơ chế vật lý: Người lái xe phía sau cần tối thiểu 2–3 giây để nhận diện tín hiệu và phanh giảm tốc. Chuyển hướng đột ngột cắt ngang quỹ đạo gây va chạm trực diện.',
+                law: 'Căn cứ Luật Trật tự, ATGT đường bộ 2024 (Điều 15 - Chuyển hướng xe): Phải quan sát, giảm tốc độ, có tín hiệu báo hướng rẽ và chỉ rẽ khi không gây trở ngại, nguy hiểm.'
+            },
+            {
+                id: 2,
+                shortTitle: '3. Phanh gấp đường mưa trơn',
+                title: 'Tình huống 3: Xe phía trước phanh gấp trên đường ướt',
+                desc: 'Trời vừa mưa, mặt đường trơn trượt. Ô tô phía trước bất ngờ phanh khẩn cấp tránh chướng ngại vật.',
+                difficulty: 'Mức độ: Cao',
+                question: 'Mặt đường ướt làm giảm độ bám lốp xe điện. Khi thấy đèn phanh xe trước bật sáng đỏ rực, bạn làm gì?',
+                options: [
+                    { text: 'Bóp chết phanh trước thật mạnh để xe dừng lại ngay lập tức', correct: false },
+                    { text: 'Nhả hết tay ga, bóp nhả nhịp nhàng cả hai phanh (ưu tiên phanh sau trước) và giữ thẳng tay lái', correct: true },
+                    { text: 'Đánh lái gấp sang làn bên cạnh mà không giảm tốc', correct: false }
+                ],
+                physics: 'Cơ chế vật lý: Hệ số ma sát trên đường ướt giảm tới 40–50%. Bóp cứng phanh trước khiến bánh trước khóa cứng, trượt ngang và làm xe đổ văng ngay lập tức.',
+                law: 'Căn cứ Luật Trật tự, ATGT đường bộ 2024 (Điều 12): Người điều khiển phương tiện phải giữ khoảng cách an toàn và làm chủ tốc độ phù hợp điều kiện thời tiết, mặt đường.'
+            },
+            {
+                id: 3,
+                shortTitle: '4. Đi dàn hàng ngang tan học',
+                title: 'Tình huống 4: Đi dàn hàng ngang 3 xe sau giờ tan trường',
+                desc: 'Nhóm bạn rủ nhau đi xe đạp điện dàn hàng ngang vừa đi vừa trò chuyện trên tuyến phố đông đúc.',
+                difficulty: 'Mức độ: Trung bình – Cao',
+                question: 'Khi tan học đi cùng nhóm bạn trên đoạn đường không có dải phân cách cứng, cách di chuyển nào đúng luật?',
+                options: [
+                    { text: 'Đi hàng 3 sát lề phải để dễ nói chuyện và tránh bị lạc nhau', correct: false },
+                    { text: 'Đi thành hàng một sát lề đường bên phải theo chiều đi của mình, tập trung quan sát', correct: true },
+                    { text: 'Đi hàng 2 và bám tay vào vai xe bạn để tiết kiệm pin xe điện', correct: false }
+                ],
+                physics: 'Cơ chế vật lý: Xe đạp điện có trọng lượng nhẹ, quán tính kém ổn định; chỉ cần va chạm nhẹ tay lái giữa hai xe đi song song sẽ gây hiệu ứng ngã dây chuyền ra giữa lòng đường.',
+                law: 'Căn cứ Luật Trật tự, ATGT đường bộ 2024 (Điều 31): Người điều khiển xe đạp điện, xe gắn máy không được đi xe dàn hàng ngang, không kéo đẩy xe khác.'
+            }
+        ];
+
+        let simState = {
+            running: false,
+            decisionMode: false,
+            answered: false,
+            selectedOption: -1,
+            progress: 0,
+            countdown: 5.0,
+            animId: null,
+            timerId: null
+        };
+
+        function initSimulatorUI() {
+            const container = document.getElementById('scenario-selector');
+            if (!container) return;
+            container.innerHTML = scenarios.map((sc, idx) => {
+                const passed = appState.passedScenarios.has(idx);
+                const active = idx === appState.currentScenarioIdx;
+                return `
+                    <button onclick="selectScenario(${idx})"
+                        class="p-3.5 rounded-xl border text-left transition flex flex-col justify-between ${active ? 'border-2 border-emerald-500 bg-emerald-50/90 shadow-xs' : 'border-slate-200 bg-white hover:border-emerald-400'}">
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-xs font-extrabold ${active ? 'text-emerald-800' : 'text-slate-800'}">${sc.shortTitle}</span>
+                            ${passed ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700">✓ Đạt</span>' : '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">Chưa đạt</span>'}
+                        </div>
+                        <p class="text-[11px] text-slate-500 line-clamp-2">${sc.desc}</p>
+                    </button>
+                `;
+            }).join('');
+            loadScenarioData(appState.currentScenarioIdx);
+        }
+
+        function selectScenario(idx) {
+            appState.currentScenarioIdx = idx;
+            initSimulatorUI();
+            resetSimulation();
+        }
+
+        function loadScenarioData(idx) {
+            const sc = scenarios[idx];
+            document.getElementById('sim-overlay-title').textContent = sc.title;
+            document.getElementById('sim-overlay-desc').textContent = sc.desc;
+            document.getElementById('sim-difficulty').textContent = sc.difficulty;
+            document.getElementById('sim-question').textContent = sc.question;
+
+            const optsDiv = document.getElementById('sim-options');
+            optsDiv.innerHTML = sc.options.map((opt, i) => `
+                <button onclick="submitSimAnswer(${i})" id="sim-opt-${i}"
+                    class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 text-xs sm:text-sm font-medium text-slate-800 transition flex items-start gap-2.5">
+                    <span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${String.fromCharCode(65 + i)}</span>
+                    <span>${opt.text}</span>
+                </button>
+            `).join('');
+
+            document.getElementById('sim-feedback').classList.add('hidden');
+        }
+
+        function resizeSimCanvas() {
+            const canvas = document.getElementById('simCanvas');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width || 640;
+            canvas.height = rect.height || 400;
+        }
+
+        function startSimulation() {
+            resetSimulation();
+            document.getElementById('sim-start-overlay').classList.add('hidden');
+            simState.running = true;
+            document.getElementById('sim-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping';
+            document.getElementById('sim-status-text').textContent = 'ĐANG CHẠY TÌNH HUỐNG...';
+
+            const step = () => {
+                if (!simState.running) return;
+                simState.progress += 0.012;
+                drawSimFrame();
+
+                if (simState.progress >= 0.55 && !simState.decisionMode && !simState.answered) {
+                    triggerDecisionPause();
+                    return;
+                }
+                if (simState.progress < 1.0) {
+                    simState.animId = requestAnimationFrame(step);
+                } else {
+                    simState.running = false;
+                }
+            };
+            simState.animId = requestAnimationFrame(step);
+        }
+
+        function triggerDecisionPause() {
+            simState.running = false;
+            simState.decisionMode = true;
+            simState.countdown = 5.0;
+
+            document.getElementById('sim-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping';
+            document.getElementById('sim-status-text').textContent = '⚠️ TÌNH HUỐNG NGUY HIỂM! HÃY CHỌN PHƯƠNG ÁN';
+            const timerBadge = document.getElementById('sim-timer-badge');
+            timerBadge.classList.remove('hidden');
+            document.getElementById('sim-countdown').textContent = simState.countdown.toFixed(1);
+
+            simState.timerId = setInterval(() => {
+                simState.countdown -= 0.1;
+                if (simState.countdown <= 0) {
+                    simState.countdown = 0;
+                    clearInterval(simState.timerId);
+                    if (!simState.answered) {
+                        submitSimAnswer(-1); // Timeout
+                    }
+                }
+                document.getElementById('sim-countdown').textContent = simState.countdown.toFixed(1);
+            }, 100);
+        }
+
+        function submitSimAnswer(optionIdx) {
+            if (simState.answered) return;
+            if (!simState.decisionMode && !simState.running) {
+                document.getElementById('sim-start-overlay').classList.add('hidden');
+                simState.progress = 0.55;
+            }
+            clearInterval(simState.timerId);
+            cancelAnimationFrame(simState.animId);
+            simState.running = false;
+            simState.decisionMode = false;
+            simState.answered = true;
+            simState.selectedOption = optionIdx;
+
+            document.getElementById('sim-timer-badge').classList.add('hidden');
+
+            const sc = scenarios[appState.currentScenarioIdx];
+            const isCorrect = optionIdx >= 0 && sc.options[optionIdx].correct;
+
+            sc.options.forEach((opt, i) => {
+                const btn = document.getElementById(`sim-opt-${i}`);
+                if (!btn) return;
+                btn.disabled = true;
+                if (opt.correct) {
+                    btn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-xs sm:text-sm font-bold text-emerald-950 flex items-start gap-2.5';
+                } else if (i === optionIdx) {
+                    btn.className = 'w-full text-left p-3.5 rounded-xl border-2 border-rose-500 bg-rose-50 text-xs sm:text-sm font-semibold text-rose-900 flex items-start gap-2.5';
+                } else {
+                    btn.className = 'w-full text-left p-3.5 rounded-xl border border-slate-200 bg-slate-50 opacity-60 text-xs sm:text-sm text-slate-600 flex items-start gap-2.5';
+                }
+            });
+
+            const fbBox = document.getElementById('sim-feedback');
+            const fbHeader = document.getElementById('sim-feedback-header');
+            fbBox.classList.remove('hidden');
+
+            if (isCorrect) {
+                fbBox.className = 'mt-4 p-4 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 text-sm space-y-2';
+                fbHeader.innerHTML = '<span>✅ Xử lý chính xác & an toàn! (+100 XP)</span>';
+                document.getElementById('sim-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                document.getElementById('sim-status-text').textContent = 'ĐÃ XỬ LÝ AN TOÀN';
+
+                if (!appState.passedScenarios.has(appState.currentScenarioIdx)) {
+                    appState.passedScenarios.add(appState.currentScenarioIdx);
+                    appState.xp += 100;
+                    appState.reflexScore = Math.min(100, appState.reflexScore + 5);
+                    updateMetricsUI();
+                    initSimulatorUI();
+                }
+                showToast('Tuyệt vời! Bạn đã xử lý tình huống chuẩn luật giao thông (+100 XP).', 'success');
+            } else {
+                fbBox.className = 'mt-4 p-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-950 text-sm space-y-2';
+                fbHeader.innerHTML = optionIdx === -1
+                    ? '<span>⏱️ Hết 5 giây phản xạ! Nguy cơ va chạm cao</span>'
+                    : '<span>❌ Phương án chưa an toàn! Tiềm ẩn tai nạn</span>';
+                document.getElementById('sim-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                document.getElementById('sim-status-text').textContent = 'CẢNH BÁO VA CHẠM';
+                showToast('Hãy đọc kỹ phân tích vật lý & luật bên dưới rồi thử lại nhé!', 'warning');
+            }
+
+            document.getElementById('sim-feedback-physics').textContent = sc.physics;
+            document.getElementById('sim-feedback-law').textContent = sc.law;
+
+            // Animate outcome resolution
+            let endStep = 0;
+            const animateOutcome = () => {
+                endStep += 0.025;
+                simState.progress = Math.min(1.0, 0.55 + endStep * 0.45);
+                drawSimFrame(isCorrect);
+                if (endStep < 1.0) requestAnimationFrame(animateOutcome);
+            };
+            requestAnimationFrame(animateOutcome);
+        }
+
+        function resetSimulation() {
+            clearInterval(simState.timerId);
+            cancelAnimationFrame(simState.animId);
+            simState = {
+                running: false,
+                decisionMode: false,
+                answered: false,
+                selectedOption: -1,
+                progress: 0,
+                countdown: 5.0,
+                animId: null,
+                timerId: null
+            };
+            document.getElementById('sim-start-overlay').classList.remove('hidden');
+            document.getElementById('sim-timer-badge').classList.add('hidden');
+            document.getElementById('sim-status-dot').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+            document.getElementById('sim-status-text').textContent = 'Sẵn sàng mô phỏng';
+            loadScenarioData(appState.currentScenarioIdx);
+            resizeSimCanvas();
+            drawSimFrame();
+        }
+
+        function drawSimFrame(isSafeOutcome = null) {
+            const canvas = document.getElementById('simCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            const p = simState.progress;
+            const scIdx = appState.currentScenarioIdx;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Road surface
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 0, W, H);
+
+            // Grass sidewalks
+            ctx.fillStyle = '#065f46';
+            ctx.fillRect(0, 0, W * 0.16, H);
+            ctx.fillRect(W * 0.84, 0, W * 0.16, H);
+
+            // Cross street at top for intersection scenarios
+            if (scIdx === 0 || scIdx === 1) {
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(W * 0.16, H * 0.12, W * 0.84, H * 0.24);
+                // Zebra crossing
+                ctx.fillStyle = '#e2e8f0';
+                for (let x = W * 0.20; x < W * 0.80; x += 28) {
+                    ctx.fillRect(x, H * 0.37, 16, 8);
+                }
+            }
+
+            // Center dashed divider
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([16, 14]);
+            ctx.beginPath();
+            ctx.moveTo(W * 0.50, H * 0.38);
+            ctx.lineTo(W * 0.50, H);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Student Scooter Position
+            let studentX = W * 0.74;
+            let studentY = H * (0.86 - p * 0.44);
+
+            if (isSafeOutcome === true) {
+                studentY = H * 0.66; // Braked safely behind
+            } else if (isSafeOutcome === false) {
+                studentY = H * 0.34; // Pulled into danger zone
+            }
+
+            if (scIdx === 0) {
+                // Big Truck turning right
+                const truckX = W * 0.56 + (p > 0.55 ? (p - 0.55) * W * 0.45 : 0);
+                const truckY = H * (0.58 - p * 0.32);
+
+                // Blind spot danger zone cone on right side of truck
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
+                ctx.strokeStyle = '#f43f5e';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(truckX + 44, truckY);
+                ctx.lineTo(truckX + 125, truckY - 15);
+                ctx.lineTo(truckX + 125, truckY + 115);
+                ctx.lineTo(truckX + 44, truckY + 95);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fda4af';
+                ctx.font = 'bold 11px Inter';
+                ctx.fillText('VÙNG ĐIỂM MÙ', truckX + 50, truckY + 52);
+
+                // Truck body
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath();
+                ctx.roundRect(truckX, truckY, 46, 96, 6);
+                ctx.fill();
+                ctx.fillStyle = '#0284c7';
+                ctx.fillRect(truckX + 3, truckY + 4, 40, 22);
+
+                // Blinking right turn signal
+                if (Math.floor(Date.now() / 250) % 2 === 0) {
+                    ctx.fillStyle = '#f59e0b';
+                    ctx.beginPath();
+                    ctx.arc(truckX + 46, truckY + 10, 6, 0, Math.PI * 2);
+                    ctx.arc(truckX + 46, truckY + 90, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            } else if (scIdx === 1) {
+                // Oncoming car in left lane
+                const carY = H * (0.10 + p * 0.65);
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.roundRect(W * 0.28, carY, 42, 74, 8);
+                ctx.fill();
+                if (isSafeOutcome === false) {
+                    studentX = W * (0.74 - (p - 0.55) * 0.9);
+                }
+            } else if (scIdx === 2) {
+                // Rain streaks & braking car ahead
+                ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+                ctx.lineWidth = 1.5;
+                for (let i = 0; i < 25; i++) {
+                    const rx = (i * 53) % W;
+                    const ry = ((i * 71) + (p * 300)) % H;
+                    ctx.beginPath();
+                    ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx - 6, ry + 16);
+                    ctx.stroke();
+                }
+                const leadY = H * (0.45 - Math.min(p, 0.55) * 0.25);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.roundRect(W * 0.68, leadY, 44, 76, 8);
+                ctx.fill();
+                // Bright red brake lights
+                ctx.fillStyle = '#ff1e42';
+                ctx.fillRect(W * 0.68 + 4, leadY + 70, 12, 6);
+                ctx.fillRect(W * 0.68 + 28, leadY + 70, 12, 6);
+            } else {
+                // Friends riding abreast
+                drawTopDownScooter(ctx, W * 0.62, studentY + 8, '#38bdf8', 'Bạn A');
+                drawTopDownScooter(ctx, W * 0.52, studentY + 4, '#f59e0b', 'Bạn B');
+            }
+
+            // Draw Student's Scooter
+            drawTopDownScooter(ctx, studentX, studentY, '#34d399', 'BẠN');
+
+            // Collision burst if wrong choice
+            if (isSafeOutcome === false) {
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.85)';
+                ctx.beginPath();
+                ctx.arc(studentX, studentY, 34, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'extrabold 13px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText('VA CHẠM!', studentX, studentY + 4);
+                ctx.textAlign = 'start';
+            }
+        }
+
+        function drawTopDownScooter(ctx, x, y, color, label) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.roundRect(x - 10, y - 18, 20, 36, 8);
+            ctx.fill();
+            // Helmet
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x, y - 2, 7, 0, Math.PI * 2);
+            ctx.fill();
+            // Tag
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 10px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, x, y + 30);
+            ctx.textAlign = 'start';
+        }
+
+        // =========================================================================
+        // MODULE 3: AI RISK SCANNER (COMPUTER VISION DEMO)
+        // =========================================================================
+        const scannerPresets = [
+            {
+                title: 'Cổng trường giờ tan tầm',
+                riskLevel: 'Rủi ro cao (3 điểm)',
+                badgeClass: 'bg-rose-100 text-rose-700',
+                detections: [
+                    {
+                        label: 'Ô tô đỗ lấn làn [96%]',
+                        color: '#ef4444',
+                        box: [0.09, 0.48, 0.32, 0.34],
+                        tip: 'Xe ô tô dừng sát cổng trường che khuất tầm nhìn học sinh từ trong ngõ đi ra. Cần dắt xe qua khu vực này.'
+                    },
+                    {
+                        label: 'Học sinh không mũ BH [92%]',
+                        color: '#f59e0b',
+                        box: [0.50, 0.56, 0.14, 0.24],
+                        tip: 'Người điều khiển xe máy điện chưa đội mũ bảo hiểm đạt chuẩn theo quy định bắt buộc.'
+                    },
+                    {
+                        label: 'Đi dàn hàng ngang [89%]',
+                        color: '#10b981',
+                        box: [0.66, 0.58, 0.24, 0.25],
+                        tip: 'Hai xe điện đi song song giữa lòng đường dễ va chạm tay lái khi xe phía trước phanh gấp.'
+                    }
+                ]
+            },
+            {
+                title: 'Ngã ba khuất tầm nhìn xe tải',
+                riskLevel: 'Nguy hiểm cao (2 điểm)',
+                badgeClass: 'bg-rose-100 text-rose-700',
+                detections: [
+                    {
+                        label: 'Vùng khuất góc cua [97%]',
+                        color: '#ef4444',
+                        box: [0.15, 0.46, 0.42, 0.38],
+                        tip: 'Xe tải lớn dừng ngay góc ngã ba tạo điểm mù hoàn toàn với phương tiện từ đường nhánh rẽ ra.'
+                    },
+                    {
+                        label: 'Xe điện cắt mặt điểm mù [91%]',
+                        color: '#f59e0b',
+                        box: [0.62, 0.58, 0.22, 0.25],
+                        tip: 'Cần giảm tốc độ dưới 15km/h và quan sát kỹ trước khi vượt qua đầu xe tải đang dừng.'
+                    }
+                ]
+            },
+            {
+                title: 'Nút giao không đèn tín hiệu',
+                riskLevel: 'Cảnh báo xung đột (2 điểm)',
+                badgeClass: 'bg-amber-100 text-amber-800',
+                detections: [
+                    {
+                        label: 'Quỹ đạo cắt mặt rẽ trái [94%]',
+                        color: '#ef4444',
+                        box: [0.34, 0.54, 0.26, 0.28],
+                        tip: 'Xe rẽ trái qua đường không nhường quyền ưu tiên cho luồng xe đi thẳng từ bên phải tới.'
+                    },
+                    {
+                        label: 'Thiếu vạch giảm tốc [87%]',
+                        color: '#0ea5e9',
+                        box: [0.64, 0.64, 0.28, 0.20],
+                        tip: 'Nút giao đồng cấp không có đèn tín hiệu; học sinh bắt buộc giảm tốc và nhường đường bên phải.'
+                    }
+                ]
+            }
+        ];
+
+        function resizeScannerCanvas() {
+            const canvas = document.getElementById('scannerCanvas');
+            if (!canvas) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width || 640;
+            canvas.height = rect.height || 400;
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appState.hasCustomUpload = true;
+                const preview = document.getElementById('uploaded-preview');
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+                document.getElementById('scannerCanvas').classList.add('hidden');
+                showToast('Đã tải ảnh thực tế lên! Nhấn "Quét phân tích AI ngay" để kiểm tra.', 'info');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function drawScannerPreset(idx, showBoxes = false) {
+            const canvas = document.getElementById('scannerCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Sky & Buildings Background
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.45);
+            skyGrad.addColorStop(0, '#0ea5e9');
+            skyGrad.addColorStop(1, '#bae6fd');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, W, H * 0.45);
+
+            // School Building Silhouette
+            ctx.fillStyle = '#fef3c7';
+            ctx.fillRect(W * 0.05, H * 0.14, W * 0.42, H * 0.31);
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.moveTo(W * 0.03, H * 0.14);
+            ctx.lineTo(W * 0.26, H * 0.05);
+            ctx.lineTo(W * 0.49, H * 0.14);
+            ctx.closePath();
+            ctx.fill();
+
+            // Street Asphalt
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, H * 0.45, W, H * 0.55);
+
+            // Perspective Road Markings
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([18, 14]);
+            ctx.beginPath();
+            ctx.moveTo(0, H * 0.72);
+            ctx.lineTo(W, H * 0.72);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Scene Specific Vehicles
+            if (idx === 0) {
+                // Parked Car blocking lane
+                ctx.fillStyle = '#475569';
+                ctx.beginPath();
+                ctx.roundRect(W * 0.10, H * 0.50, W * 0.30, H * 0.30, 12);
+                ctx.fill();
+                ctx.fillStyle = '#94a3b8';
+                ctx.fillRect(W * 0.14, H * 0.54, W * 0.22, H * 0.10);
+
+                // Scooters riding abreast & without helmet
+                drawVectorScooter(ctx, W * 0.57, H * 0.66, '#f59e0b', false);
+                drawVectorScooter(ctx, W * 0.73, H * 0.68, '#10b981', true);
+                drawVectorScooter(ctx, W * 0.83, H * 0.70, '#38bdf8', true);
+            } else if (idx === 1) {
+                // Large Truck blocking corner view
+                ctx.fillStyle = '#0284c7';
+                ctx.beginPath();
+                ctx.roundRect(W * 0.16, H * 0.48, W * 0.40, H * 0.34, 10);
+                ctx.fill();
+                drawVectorScooter(ctx, W * 0.72, H * 0.68, '#10b981', true);
+            } else {
+                // Left-turning scooter vs oncoming flow
+                drawVectorScooter(ctx, W * 0.46, H * 0.64, '#ef4444', true);
+                drawVectorScooter(ctx, W * 0.76, H * 0.70, '#10b981', true);
+            }
+
+            // Overlay AI Bounding Boxes if scanned
+            if (showBoxes) {
+                const preset = scannerPresets[idx];
+                preset.detections.forEach(det => {
+                    const [bx, by, bw, bh] = det.box;
+                    const x = bx * W;
+                    const y = by * H;
+                    const w = bw * W;
+                    const h = bh * H;
+
+                    ctx.strokeStyle = det.color;
+                    ctx.lineWidth = 3;
+                    ctx.strokeRect(x, y, w, h);
+
+                    ctx.fillStyle = det.color + '26';
+                    ctx.fillRect(x, y, w, h);
+
+                    // Label Tag
+                    ctx.fillStyle = det.color;
+                    ctx.fillRect(x, y - 22, Math.min(w + 60, W - x - 10), 22);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 11px Inter';
+                    ctx.fillText(det.label, x + 6, y - 7);
+                });
+            }
+        }
+
+        function selectScannerPreset(idx) {
+            appState.currentScannerPreset = idx;
+            appState.hasCustomUpload = false;
+            document.getElementById('uploaded-preview').classList.add('hidden');
+            document.getElementById('scannerCanvas').classList.remove('hidden');
+
+            [0, 1, 2].forEach(i => {
+                const btn = document.getElementById(`preset-btn-${i}`);
+                if (i === idx) {
+                    btn.className = "preset-btn p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/80 text-left transition";
+                } else {
+                    btn.className = "preset-btn p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-400 text-left transition";
+                }
+            });
+
+            document.getElementById('ai-risk-badge').textContent = "Chưa quét";
+            document.getElementById('ai-risk-badge').className = "px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600";
+            document.getElementById('ai-action-footer').classList.add('hidden');
+            document.getElementById('ai-results-list').innerHTML = `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-sm text-slate-500">
+                    Đã tải ảnh <strong>"${scannerPresets[idx].title}"</strong>. Nhấn <strong>"Quét phân tích AI ngay"</strong> để bắt đầu.
+                </div>`;
+            resizeScannerCanvas();
+            drawScannerPreset(idx, false);
+        }
+
+        function drawVectorScooter(ctx, x, y, color, hasHelmet) {
+            // Wheels
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(x - 16, y + 32, 10, 0, Math.PI * 2);
+            ctx.arc(x + 18, y + 32, 10, 0, Math.PI * 2);
+            ctx.fill();
+            // Frame
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.roundRect(x - 20, y + 8, 40, 18, 6);
+            ctx.fill();
+            // Rider head
+            ctx.fillStyle = hasHelmet ? '#ffffff' : '#fcd34d';
+            ctx.beginPath();
+            ctx.arc(x, y - 10, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function runAIScan() {
+            const laser = document.getElementById('scanner-laser');
+            const statusEl = document.getElementById('scanner-engine-status');
+            const btn = document.getElementById('btn-run-scan');
+
+            laser.classList.remove('hidden');
+            statusEl.textContent = 'SCANNING FRAME...';
+            statusEl.className = 'text-amber-400';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                laser.classList.add('hidden');
+                statusEl.textContent = '3 OBJECTS DETECTED';
+                statusEl.className = 'text-emerald-400';
+                btn.disabled = false;
+
+                const preset = scannerPresets[appState.currentScannerPreset];
+                if (!appState.hasCustomUpload) {
+                    drawScannerPreset(appState.currentScannerPreset, true);
+                }
+
+                const badge = document.getElementById('ai-risk-badge');
+                badge.textContent = preset.riskLevel;
+                badge.className = `px-2.5 py-1 rounded-full text-xs font-bold ${preset.badgeClass}`;
+
+                const listDiv = document.getElementById('ai-results-list');
+                listDiv.innerHTML = preset.detections.map(det => `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 space-y-1">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background:${det.color}"></span>
+                            <span class="text-xs font-extrabold text-slate-900">${det.label}</span>
+                        </div>
+                        <p class="text-xs text-slate-600 pl-5 leading-relaxed">${det.tip}</p>
+                    </div>
+                `).join('');
+
+                document.getElementById('ai-action-footer').classList.remove('hidden');
+                showToast('AI đã hoàn tất phân tích vùng rủi ro trên hình ảnh!', 'success');
+            }, 1600);
+        }
+
+        function pushScanToMap() {
+            const preset = scannerPresets[appState.currentScannerPreset];
+            mapPins.push({
+                id: Date.now(),
+                x: 42 + Math.floor(Math.random() * 20),
+                y: 45 + Math.floor(Math.random() * 20),
+                level: 'high',
+                title: `AI Cảnh báo: ${preset.title}`,
+                desc: preset.detections[0].tip,
+                votes: 1
+            });
+            appState.reportsCount += 1;
+            appState.xp += 50;
+            updateMetricsUI();
+            showToast('Đã đồng bộ cảnh báo AI lên Bản đồ Điểm đen học đường (+50 XP)!', 'success');
+            switchTab('map');
+        }
+
+        // =========================================================================
+        // MODULE 4: SCHOOL BLACKSPOT MAP & SAFE-PASS
+        // =========================================================================
+        const mapPins = [
+            {
+                id: 1,
+                x: 33,
+                y: 39,
+                level: 'high',
+                title: 'Ngã tư Trần Hưng Đạo – Lý Thường Kiệt',
+                desc: 'Điểm mù xe buýt & xe tải rẽ phải vào giờ tan học (11h30 & 17h00). Học sinh đi xe đạp điện thường cố vượt lên bên phải.',
+                votes: 48
+            },
+            {
+                id: 2,
+                x: 17,
+                y: 36,
+                level: 'medium',
+                title: 'Cổng chính THPT Chuyên Lê Quý Đôn',
+                desc: 'Phụ huynh dừng đỗ ô tô đón con tràn lòng đường gây ùn ứ. Khuyến cáo học sinh dắt xe qua vạch sang đường trước khi lên xe.',
+                votes: 34
+            },
+            {
+                id: 3,
+                x: 64,
+                y: 68,
+                level: 'high',
+                title: 'Nút giao trước THCS Nguyễn Du',
+                desc: 'Đoạn đường cong khuất tầm nhìn, xe máy thường chạy tốc độ cao. Học sinh cần bật xi-nhan sớm 30m trước khi rẽ vào cổng trường.',
+                votes: 29
+            }
+        ];
+
+        function renderMapPins() {
+            const layer = document.getElementById('map-pins-layer');
+            if (!layer) return;
+            layer.innerHTML = mapPins.map(pin => {
+                const bg = pin.level === 'high' ? 'bg-rose-600' : 'bg-amber-500';
+                return `
+                    <button onclick="selectMapPin(${pin.id})"
+                        style="left: ${pin.x}%; top: ${pin.y}%;"
+                        class="pulse-dot absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full ${bg} text-white font-bold text-xs flex items-center justify-center shadow-lg border-2 border-white cursor-pointer hover:scale-110 transition">
+                        !
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectMapPin(id) {
+            const pin = mapPins.find(p => p.id === id);
+            if (!pin) return;
+            const badge = document.getElementById('pin-badge');
+            if (pin.level === 'high') {
+                badge.textContent = 'NGUY CƠ CAO';
+                badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-700';
+            } else {
+                badge.textContent = 'CẢNH BÁO';
+                badge.className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800';
+            }
+            document.getElementById('pin-title').textContent = pin.title;
+            document.getElementById('pin-desc').textContent = pin.desc;
+            document.getElementById('pin-votes').textContent = `👍 ${pin.votes} xác nhận`;
+        }
+
+        function openReportModal() {
+            document.getElementById('report-modal').classList.remove('hidden');
+        }
+
+        function closeReportModal() {
+            document.getElementById('report-modal').classList.add('hidden');
+        }
+
+        function submitNewPin() {
+            const title = document.getElementById('new-pin-title').value.trim();
+            const level = document.getElementById('new-pin-level').value;
+            const desc = document.getElementById('new-pin-desc').value.trim();
+
+            if (!title || !desc) {
+                showToast('Vui lòng nhập đầy đủ tên vị trí và mô tả rủi ro!', 'warning');
+                return;
+            }
+
+            const newPin = {
+                id: Date.now(),
+                x: 48,
+                y: 39,
+                level: level,
+                title: title,
+                desc: desc,
+                votes: 1
+            };
+            mapPins.push(newPin);
+            appState.reportsCount += 1;
+            appState.xp += 50;
+            updateMetricsUI();
+            renderMapPins();
+            selectMapPin(newPin.id);
+            closeReportModal();
+            document.getElementById('new-pin-title').value = '';
+            document.getElementById('new-pin-desc').value = '';
+            showToast('Cảm ơn đóng góp của bạn! Điểm cảnh báo đã hiển thị trên bản đồ (+50 XP).', 'success');
+        }
+
+        // --- INITIALIZATION ON WINDOW LOAD ---
+        window.addEventListener('load', () => {
+            try {
+                const savedLogo = localStorage.getItem('eduride_admin_logo');
+                if (savedLogo) applySavedLogo(savedLogo);
+            } catch (err) { /* ignore */ }
+            updateMetricsUI();
+            initSimulatorUI();
+            renderMapPins();
+            window.addEventListener('resize', () => {
+                if (appState.currentTab === 'simulator') {
+                    resizeSimCanvas();
+                    drawSimFrame();
+                } else if (appState.currentTab === 'scanner') {
+                    resizeScannerCanvas();
+                    if (!appState.hasCustomUpload) drawScannerPreset(appState.currentScannerPreset);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
